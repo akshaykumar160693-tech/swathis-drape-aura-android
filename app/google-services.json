@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "703278048029",
+    "project_id": "swathis-drape-aura",
+    "storage_bucket": "swathis-drape-aura.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:703278048029:android:f7c57299237a135172b7f4",
+        "android_client_info": {
+          "package_name": "com.swathisdrapeaura.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCqzaFBqRF-pvxcMEU9GeWKiROpn9WSwyc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

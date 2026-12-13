@@ -1,0 +1,9 @@
+{
+  "name": "swathis-drape-aura-functions",
+  "private": true,
+  "main": "lib/index.js",
+  "engines": { "node": "20" },
+  "scripts": { "build": "tsc", "deploy": "npm run build && firebase deploy --only functions" },
+  "dependencies": { "firebase-admin": "^12.7.0", "firebase-functions": "^6.1.1" },
+  "devDependencies": { "typescript": "^5.7.2", "@types/node": "^22.10.2" }
+}

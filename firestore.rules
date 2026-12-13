@@ -1,0 +1,86 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Studio administrator is the exact Firebase Authentication UID supplied by the owner.
+    function isAdmin() {
+      return signedIn() && request.auth.uid == 'bv3w5BFoq0YRMBZTlaB1cmXtIPH2';
+    }
+
+    function validCustomerBooking(bookingId) {
+      let b = request.resource.data;
+      let slotPath = /databases/$(database)/documents/slots/$(b.slotId);
+      let servicePath = /databases/$(database)/documents/services/$(b.serviceId);
+      return signedIn()
+        && b.keys().hasOnly([
+          'ownerUid', 'customerName', 'phone', 'serviceId', 'serviceName',
+          'date', 'time', 'slotId', 'total', 'advance', 'utr', 'status', 'createdAt'
+        ])
+        && b.ownerUid == request.auth.uid
+        && b.customerName is string && b.customerName.size() >= 2 && b.customerName.size() <= 80
+        && b.phone is string && b.phone.matches('^[0-9]{10}$')
+        && b.serviceId is string && b.serviceName is string
+        && b.date is string && b.time is string && b.slotId is string
+        && b.total is int && b.total > 0
+        && b.advance is int && b.advance >= (b.total * 0.2)
+        && exists(servicePath)
+        && get(servicePath).data.active == true
+        && get(servicePath).data.price == b.total
+        && get(servicePath).data.name == b.serviceName
+        && b.utr == ''
+        && b.status == 'Awaiting payment'
+        && existsAfter(slotPath)
+        && getAfter(slotPath).data.available == false
+        && getAfter(slotPath).data.reservedBy == request.auth.uid
+        && getAfter(slotPath).data.bookingId == bookingId
+        && getAfter(slotPath).data.date == b.date
+        && getAfter(slotPath).data.time == b.time;
+    }
+
+    match /services/{serviceId} {
+      allow read: if signedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow read: if signedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /slots/{slotId} {
+      allow read: if signedIn();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        signedIn()
+        && resource.data.available == true
+        && request.resource.data.available == false
+        && request.resource.data.reservedBy == request.auth.uid
+        && request.resource.data.bookingId is string
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['available', 'bookingId', 'reservedBy', 'reservedAt'])
+        && existsAfter(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId))
+        && getAfter(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.ownerUid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.slotId == slotId
+        && getAfter(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.status == 'Awaiting payment'
+      );
+    }
+
+    match /bookings/{bookingId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow create: if validCustomerBooking(bookingId);
+      allow update: if isAdmin() || (
+        signedIn()
+        && resource.data.ownerUid == request.auth.uid
+        && resource.data.status == 'Awaiting payment'
+        && request.resource.data.status == 'Pending verification'
+        && request.resource.data.utr is string
+        && request.resource.data.utr.size() >= 6
+        && request.resource.data.utr.size() <= 32
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['utr', 'status', 'updatedAt'])
+      );
+      allow delete: if false;
+    }
+  }
+}

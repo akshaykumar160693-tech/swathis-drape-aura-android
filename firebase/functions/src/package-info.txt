@@ -1,0 +1,2 @@
+Seed the default service catalogue with: npx ts-node src/seed.ts
+For production, move the seed script into a separate admin-only script package if ts-node is not installed.
